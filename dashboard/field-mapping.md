@@ -81,9 +81,11 @@ Create one Datatag per numeric field under **Device → Feed → + Add datatag**
 | `validity` | Gateway | HTML (diagnostics table) | Sensor health | n/a | Object shape is still a draft; see §7 |
 | `timestamp_ms` | Gateway | Banner chip + Text (diagnostics) | Gateway uptime | n/a | Banner shows `Xm Ys`; not wall-clock time |
 | `schema_version` | Gateway | Text (diagnostics) | Contract version | n/a | Must match the version this mapping was written for (1) |
+| `ai_risk_score` | Gateway (TinyML, optional) | Gauge (×100, %) + Text (raw 0–1) | AI Thermal Runaway Risk | 0–100 % | Bands red 75–100, orange 50–<75, green <50 (listed red first: the gauge uses the first matching band); the red edge is the firmware's cut threshold (0.75) |
+| `ai_hazard` | Gateway (TinyML, optional) | Indicator Light | AI decision | true / false | `true` red `HAZARD DETECTED`; `false` green `NORMAL (SAFE)`; missing grey `NO AI DATA` |
 | (device) `status` | NETPIE | Banner (title + chip) | Gateway online | 1 / 0 | Source of the dashboard-only `OFFLINE` display |
 
-**Gauge colour bands.** Leave gauges single-coloured until the team agrees on thresholds. Coloured bands look like safety limits, and the repo does not yet have any validated limits. When thresholds are agreed, take the band edges from the same place the firmware reads them, not from this file.
+**Gauge colour bands.** The AI risk gauge is the one exception: its bands were specified by the team and its red edge matches the firmware's `ai_hazard` threshold (0.75). Leave the other gauges single-coloured until the team agrees on thresholds. Coloured bands look like safety limits, and the repo does not yet have any validated limits. When thresholds are agreed, take the band edges from the same place the firmware reads them, not from this file.
 
 **Text widget values.** Use a JS expression with a fallback so that a missing value never shows as `0` or `undefined`. **Tested:** the VALUE box accepts JS. This is the form `build_layout.py` generates:
 
@@ -113,11 +115,12 @@ Apply these rules in this priority order:
 | Panel | Widgets |
 | --- | --- |
 | 1. System status (full width) | HTML state banner only; its chips show Gateway online, charging power, Node data age and uptime (matches the mockup) |
-| 2. Battery | Text `temp_bat_c` (Big) · Gauge `temp_bat_c` · Text `temp_rate_c_per_s` · Chart `temp_bat_c` + `temp_rate_c_per_s` (2 Y axes, last 10 min) |
-| 3. Fire / gas | Indicator `flame_detected` (blinking) · Text `gas_raw` · Chart `gas_raw` (last 10 min) |
-| 4. Charging | Text `current_a` (Big) · Gauge `current_a` · Chart `current_a` (last 10 min) |
-| 5. Ambient | Text `temp_ambient_c` · Text `humidity_pct` · Chart both (last 1 h) |
-| 6. Diagnostics | HTML validity table · Text `node_age_ms`, `node_sequence`, `button_event`, `timestamp_ms`, `schema_version` · Step chart `power_cut` + `flame_detected` |
+| 2. AI (On-Device TinyML) | Gauge `ai_risk_score` × 100 (%) with 3 colour bands · Indicator `ai_hazard` · Text raw `ai_risk_score` (shows `—` when missing, since a gauge cannot) |
+| 3. Battery | Text `temp_bat_c` (Big) · Gauge `temp_bat_c` · Text `temp_rate_c_per_s` · Chart `temp_bat_c` + `temp_rate_c_per_s` (2 Y axes, last 10 min) |
+| 4. Fire / gas | Indicator `flame_detected` (blinking) · Text `gas_raw` · Chart `gas_raw` (last 10 min) |
+| 5. Charging | Text `current_a` (Big) · Gauge `current_a` · Chart `current_a` (last 10 min) |
+| 6. Ambient | Text `temp_ambient_c` · Text `humidity_pct` · Chart both (last 1 h) |
+| 7. Diagnostics | HTML validity table · Text `node_age_ms`, `node_sequence`, `button_event`, `timestamp_ms`, `schema_version` · Step chart `power_cut` + `flame_detected` |
 
 ### State colours
 

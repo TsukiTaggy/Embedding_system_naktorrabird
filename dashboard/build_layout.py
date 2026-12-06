@@ -48,17 +48,22 @@ def text(title, value, units="", size="regular", sparkline=False):
         "animate": False, "units": units}}
 
 
-def gauge(title, field, units, lo, hi, decimals=1):
+def gauge(title, field, units, lo, hi, decimals=1, value=None, bands=None):
+    """bands: list of (from, to, colour). Leave empty unless the band edges are agreed values."""
     return {"type": "gauge", "settings": {
-        "title": title, "value": shadow(field), "units": units, "min_value": lo, "max_value": hi,
-        "decimal": decimals, "human_friendly": False, "rangecolor": [], "rangeonpercent": False}}
+        "title": title, "value": value or shadow(field), "units": units, "min_value": lo, "max_value": hi,
+        "decimal": decimals, "human_friendly": False,
+        "rangecolor": [{"from": str(a), "to": str(b), "color": c} for a, b, c in (bands or [])],
+        "rangeonpercent": False}}
 
 
-def indicator(title, value, on_color, off_color, on_text, off_text, blinking="false"):
+def indicator(title, value, on_color, off_color, on_text, off_text, blinking="false",
+              off_text_expr=None, off_color_expr=""):
+    """on_text/off_text are literals; off_text_expr / off_color_expr are JS expressions for the OFF state."""
     return {"type": "indicator", "settings": {
         "title": title, "value": value, "oncolor": on_color, "offcolor": off_color,
-        "var_oncolor": "", "var_offcolor": "", "blinking": blinking, "blinkfrequency": "2",
-        "on_text": f'"{on_text}"', "off_text": f'"{off_text}"'}}
+        "var_oncolor": "", "var_offcolor": off_color_expr, "blinking": blinking, "blinkfrequency": "2",
+        "on_text": f'"{on_text}"', "off_text": off_text_expr or f'"{off_text}"'}}
 
 
 def html(path: str, height: int):
@@ -120,29 +125,44 @@ PANES = place([
     pane("1. System status", FULL, [
         html("state_banner.html", 3),
     ]),
-    pane("2. Battery", HALF, [
+    # On-device TinyML model on the Gateway. Band edges follow the firmware:
+    # ai_hazard becomes true (auto power cut) at ai_risk_score >= 0.75.
+    pane("2. AI (On-Device TinyML)", HALF, [
+        gauge("AI Thermal Runaway Risk", "ai_risk_score", "%", 0, 100, decimals=1,
+              value=f'Number({shadow("ai_risk_score")}) * 100',
+              # The gauge uses the FIRST band whose inclusive range holds the value, so
+              # list red first: 75 -> red, 50 -> orange, below 50 -> green, no gaps.
+              bands=[(75, 100, "#C62828"), (50, 75, "#F57C00"), (0, 50, "#2E7D32")]),
+        indicator("AI decision", f'{shadow("ai_hazard")} === true', "#C62828", "#2E7D32",
+                  "HAZARD DETECTED", "NORMAL (SAFE)",
+                  # A missing ai_hazard must not look "safe": show it grey instead.
+                  off_text_expr=f'(function (v) {{ return v === false ? "NORMAL (SAFE)" : "NO AI DATA"; }})({shadow("ai_hazard")})',
+                  off_color_expr=f'(function (v) {{ return v === false ? "#2E7D32" : "#9E9E9E"; }})({shadow("ai_hazard")})'),
+        text("AI risk score (raw, 0–1)", fmt("ai_risk_score", 3)),
+    ]),
+    pane("3. Battery", HALF, [
         text("Battery surface temp (DS18B20)", fmt("temp_bat_c", 1), "°C", size="big"),
         gauge("Battery surface temp", "temp_bat_c", "°C", 0, 100),
         text("Temp rise rate dT/dt", fmt("temp_rate_c_per_s", 2), "°C/s"),
         chart("Battery temp & dT/dt (last 10 min)", ["temp_bat_c", "temp_rate_c_per_s"], 10, "°C | °C/s", axes=2),
     ]),
-    pane("3. Fire / gas", HALF, [
+    pane("4. Fire / gas", HALF, [
         indicator("Flame (KY-026)", f'{shadow("flame_detected")} === true', "#C62828", "#9E9E9E",
                   "FLAME DETECTED", "No flame", blinking=f'{shadow("flame_detected")} === true'),
         text("Gas MQ-135 (raw ADC, uncalibrated - not ppm)", fmt("gas_raw", 0), "raw"),
         chart("Gas raw (last 10 min)", ["gas_raw"], 10, "raw ADC"),
     ]),
-    pane("4. Charging", HALF, [
+    pane("5. Charging", HALF, [
         text("Charging current (ACS712)", fmt("current_a", 2), "A", size="big"),
         gauge("Charging current", "current_a", "A", 0, 5, decimals=2),
         chart("Charging current (last 10 min)", ["current_a"], 10, "A"),
     ]),
-    pane("5. Ambient (DHT11)", HALF, [
+    pane("6. Ambient (DHT11)", HALF, [
         text("Ambient temp", fmt("temp_ambient_c", 1), "°C"),
         text("Humidity", fmt("humidity_pct", 1), "%"),
         chart("Ambient (last 1 h)", ["temp_ambient_c", "humidity_pct"], 60, "°C | %", axes=2),
     ]),
-    pane("6. Diagnostics", FULL, [
+    pane("7. Diagnostics", FULL, [
         html("sensor_health.html", 4),
         text("Node data age", fmt("node_age_ms", 1, scale=0.001), "s"),
         text("Node message #", fmt("node_sequence", 0)),

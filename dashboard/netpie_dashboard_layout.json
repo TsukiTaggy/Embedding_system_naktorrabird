@@ -53,35 +53,55 @@
       }
     },
     {
-      "title": "2. Battery",
+      "title": "2. AI (On-Device TinyML)",
       "width": 1,
       "col_width": 2,
       "widgets": [
         {
-          "type": "text_widget",
+          "type": "gauge",
           "settings": {
-            "title": "Battery surface temp (DS18B20)",
-            "size": "big",
-            "value": "(function (v) { return (v === null || v === undefined || v === \"\") ? \"—\" : (Number(v)).toFixed(1); })(#[\"EV_Gateway\"][\"shadow\"][\"temp_bat_c\"])",
-            "sparkline": false,
-            "animate": false,
-            "units": "°C",
+            "title": "AI Thermal Runaway Risk",
+            "value": "Number(#[\"EV_Gateway\"][\"shadow\"][\"ai_risk_score\"]) * 100",
+            "units": "%",
+            "min_value": 0,
+            "max_value": 100,
+            "decimal": 1,
+            "human_friendly": false,
+            "rangecolor": [
+              {
+                "from": "75",
+                "to": "100",
+                "color": "#C62828"
+              },
+              {
+                "from": "50",
+                "to": "75",
+                "color": "#F57C00"
+              },
+              {
+                "from": "0",
+                "to": "50",
+                "color": "#2E7D32"
+              }
+            ],
+            "rangeonpercent": false,
             "id": "w002"
           },
           "id": "w002"
         },
         {
-          "type": "gauge",
+          "type": "indicator",
           "settings": {
-            "title": "Battery surface temp",
-            "value": "#[\"EV_Gateway\"][\"shadow\"][\"temp_bat_c\"]",
-            "units": "°C",
-            "min_value": 0,
-            "max_value": 100,
-            "decimal": 1,
-            "human_friendly": false,
-            "rangecolor": [],
-            "rangeonpercent": false,
+            "title": "AI decision",
+            "value": "#[\"EV_Gateway\"][\"shadow\"][\"ai_hazard\"] === true",
+            "oncolor": "#C62828",
+            "offcolor": "#2E7D32",
+            "var_oncolor": "",
+            "var_offcolor": "(function (v) { return v === false ? \"#2E7D32\" : \"#9E9E9E\"; })(#[\"EV_Gateway\"][\"shadow\"][\"ai_hazard\"])",
+            "blinking": "false",
+            "blinkfrequency": "2",
+            "on_text": "\"HAZARD DETECTED\"",
+            "off_text": "(function (v) { return v === false ? \"NORMAL (SAFE)\" : \"NO AI DATA\"; })(#[\"EV_Gateway\"][\"shadow\"][\"ai_hazard\"])",
             "id": "w003"
           },
           "id": "w003"
@@ -89,36 +109,15 @@
         {
           "type": "text_widget",
           "settings": {
-            "title": "Temp rise rate dT/dt",
+            "title": "AI risk score (raw, 0–1)",
             "size": "regular",
-            "value": "(function (v) { return (v === null || v === undefined || v === \"\") ? \"—\" : (Number(v)).toFixed(2); })(#[\"EV_Gateway\"][\"shadow\"][\"temp_rate_c_per_s\"])",
+            "value": "(function (v) { return (v === null || v === undefined || v === \"\") ? \"—\" : (Number(v)).toFixed(3); })(#[\"EV_Gateway\"][\"shadow\"][\"ai_risk_score\"])",
             "sparkline": false,
             "animate": false,
-            "units": "°C/s",
+            "units": "",
             "id": "w004"
           },
           "id": "w004"
-        },
-        {
-          "type": "Chart",
-          "settings": {
-            "title": "Battery temp & dT/dt (last 10 min)",
-            "datasource": "#[\"EV_Gateway\"][\"feed\"]",
-            "filter": "temp_bat_c,temp_rate_c_per_s",
-            "query_range": "10m",
-            "stricttimerange": false,
-            "mode": "autoslide",
-            "type": "line",
-            "xaxis": "",
-            "yaxis": "°C | °C/s",
-            "yzero": false,
-            "marker": false,
-            "colors": "",
-            "totalyaxis": 2,
-            "height_block": 3,
-            "id": "w005"
-          },
-          "id": "w005"
         }
       ],
       "row": {
@@ -159,23 +158,35 @@
       }
     },
     {
-      "title": "3. Fire / gas",
+      "title": "3. Battery",
       "width": 1,
       "col_width": 2,
       "widgets": [
         {
-          "type": "indicator",
+          "type": "text_widget",
           "settings": {
-            "title": "Flame (KY-026)",
-            "value": "#[\"EV_Gateway\"][\"shadow\"][\"flame_detected\"] === true",
-            "oncolor": "#C62828",
-            "offcolor": "#9E9E9E",
-            "var_oncolor": "",
-            "var_offcolor": "",
-            "blinking": "#[\"EV_Gateway\"][\"shadow\"][\"flame_detected\"] === true",
-            "blinkfrequency": "2",
-            "on_text": "\"FLAME DETECTED\"",
-            "off_text": "\"No flame\"",
+            "title": "Battery surface temp (DS18B20)",
+            "size": "big",
+            "value": "(function (v) { return (v === null || v === undefined || v === \"\") ? \"—\" : (Number(v)).toFixed(1); })(#[\"EV_Gateway\"][\"shadow\"][\"temp_bat_c\"])",
+            "sparkline": false,
+            "animate": false,
+            "units": "°C",
+            "id": "w005"
+          },
+          "id": "w005"
+        },
+        {
+          "type": "gauge",
+          "settings": {
+            "title": "Battery surface temp",
+            "value": "#[\"EV_Gateway\"][\"shadow\"][\"temp_bat_c\"]",
+            "units": "°C",
+            "min_value": 0,
+            "max_value": 100,
+            "decimal": 1,
+            "human_friendly": false,
+            "rangecolor": [],
+            "rangeonpercent": false,
             "id": "w006"
           },
           "id": "w006"
@@ -183,12 +194,12 @@
         {
           "type": "text_widget",
           "settings": {
-            "title": "Gas MQ-135 (raw ADC, uncalibrated - not ppm)",
+            "title": "Temp rise rate dT/dt",
             "size": "regular",
-            "value": "(function (v) { return (v === null || v === undefined || v === \"\") ? \"—\" : (Number(v)).toFixed(0); })(#[\"EV_Gateway\"][\"shadow\"][\"gas_raw\"])",
+            "value": "(function (v) { return (v === null || v === undefined || v === \"\") ? \"—\" : (Number(v)).toFixed(2); })(#[\"EV_Gateway\"][\"shadow\"][\"temp_rate_c_per_s\"])",
             "sparkline": false,
             "animate": false,
-            "units": "raw",
+            "units": "°C/s",
             "id": "w007"
           },
           "id": "w007"
@@ -196,19 +207,19 @@
         {
           "type": "Chart",
           "settings": {
-            "title": "Gas raw (last 10 min)",
+            "title": "Battery temp & dT/dt (last 10 min)",
             "datasource": "#[\"EV_Gateway\"][\"feed\"]",
-            "filter": "gas_raw",
+            "filter": "temp_bat_c,temp_rate_c_per_s",
             "query_range": "10m",
             "stricttimerange": false,
             "mode": "autoslide",
             "type": "line",
             "xaxis": "",
-            "yaxis": "raw ADC",
+            "yaxis": "°C | °C/s",
             "yzero": false,
             "marker": false,
             "colors": "",
-            "totalyaxis": 1,
+            "totalyaxis": 2,
             "height_block": 3,
             "id": "w008"
           },
@@ -253,35 +264,36 @@
       }
     },
     {
-      "title": "4. Charging",
+      "title": "4. Fire / gas",
       "width": 1,
       "col_width": 2,
       "widgets": [
         {
-          "type": "text_widget",
+          "type": "indicator",
           "settings": {
-            "title": "Charging current (ACS712)",
-            "size": "big",
-            "value": "(function (v) { return (v === null || v === undefined || v === \"\") ? \"—\" : (Number(v)).toFixed(2); })(#[\"EV_Gateway\"][\"shadow\"][\"current_a\"])",
-            "sparkline": false,
-            "animate": false,
-            "units": "A",
+            "title": "Flame (KY-026)",
+            "value": "#[\"EV_Gateway\"][\"shadow\"][\"flame_detected\"] === true",
+            "oncolor": "#C62828",
+            "offcolor": "#9E9E9E",
+            "var_oncolor": "",
+            "var_offcolor": "",
+            "blinking": "#[\"EV_Gateway\"][\"shadow\"][\"flame_detected\"] === true",
+            "blinkfrequency": "2",
+            "on_text": "\"FLAME DETECTED\"",
+            "off_text": "\"No flame\"",
             "id": "w009"
           },
           "id": "w009"
         },
         {
-          "type": "gauge",
+          "type": "text_widget",
           "settings": {
-            "title": "Charging current",
-            "value": "#[\"EV_Gateway\"][\"shadow\"][\"current_a\"]",
-            "units": "A",
-            "min_value": 0,
-            "max_value": 5,
-            "decimal": 2,
-            "human_friendly": false,
-            "rangecolor": [],
-            "rangeonpercent": false,
+            "title": "Gas MQ-135 (raw ADC, uncalibrated - not ppm)",
+            "size": "regular",
+            "value": "(function (v) { return (v === null || v === undefined || v === \"\") ? \"—\" : (Number(v)).toFixed(0); })(#[\"EV_Gateway\"][\"shadow\"][\"gas_raw\"])",
+            "sparkline": false,
+            "animate": false,
+            "units": "raw",
             "id": "w010"
           },
           "id": "w010"
@@ -289,15 +301,15 @@
         {
           "type": "Chart",
           "settings": {
-            "title": "Charging current (last 10 min)",
+            "title": "Gas raw (last 10 min)",
             "datasource": "#[\"EV_Gateway\"][\"feed\"]",
-            "filter": "current_a",
+            "filter": "gas_raw",
             "query_range": "10m",
             "stricttimerange": false,
             "mode": "autoslide",
             "type": "line",
             "xaxis": "",
-            "yaxis": "A",
+            "yaxis": "raw ADC",
             "yzero": false,
             "marker": false,
             "colors": "",
@@ -346,32 +358,35 @@
       }
     },
     {
-      "title": "5. Ambient (DHT11)",
+      "title": "5. Charging",
       "width": 1,
       "col_width": 2,
       "widgets": [
         {
           "type": "text_widget",
           "settings": {
-            "title": "Ambient temp",
-            "size": "regular",
-            "value": "(function (v) { return (v === null || v === undefined || v === \"\") ? \"—\" : (Number(v)).toFixed(1); })(#[\"EV_Gateway\"][\"shadow\"][\"temp_ambient_c\"])",
+            "title": "Charging current (ACS712)",
+            "size": "big",
+            "value": "(function (v) { return (v === null || v === undefined || v === \"\") ? \"—\" : (Number(v)).toFixed(2); })(#[\"EV_Gateway\"][\"shadow\"][\"current_a\"])",
             "sparkline": false,
             "animate": false,
-            "units": "°C",
+            "units": "A",
             "id": "w012"
           },
           "id": "w012"
         },
         {
-          "type": "text_widget",
+          "type": "gauge",
           "settings": {
-            "title": "Humidity",
-            "size": "regular",
-            "value": "(function (v) { return (v === null || v === undefined || v === \"\") ? \"—\" : (Number(v)).toFixed(1); })(#[\"EV_Gateway\"][\"shadow\"][\"humidity_pct\"])",
-            "sparkline": false,
-            "animate": false,
-            "units": "%",
+            "title": "Charging current",
+            "value": "#[\"EV_Gateway\"][\"shadow\"][\"current_a\"]",
+            "units": "A",
+            "min_value": 0,
+            "max_value": 5,
+            "decimal": 2,
+            "human_friendly": false,
+            "rangecolor": [],
+            "rangeonpercent": false,
             "id": "w013"
           },
           "id": "w013"
@@ -379,19 +394,19 @@
         {
           "type": "Chart",
           "settings": {
-            "title": "Ambient (last 1 h)",
+            "title": "Charging current (last 10 min)",
             "datasource": "#[\"EV_Gateway\"][\"feed\"]",
-            "filter": "temp_ambient_c,humidity_pct",
-            "query_range": "1h",
+            "filter": "current_a",
+            "query_range": "10m",
             "stricttimerange": false,
             "mode": "autoslide",
             "type": "line",
             "xaxis": "",
-            "yaxis": "°C | %",
+            "yaxis": "A",
             "yzero": false,
             "marker": false,
             "colors": "",
-            "totalyaxis": 2,
+            "totalyaxis": 1,
             "height_block": 3,
             "id": "w014"
           },
@@ -436,7 +451,97 @@
       }
     },
     {
-      "title": "6. Diagnostics",
+      "title": "6. Ambient (DHT11)",
+      "width": 1,
+      "col_width": 2,
+      "widgets": [
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "Ambient temp",
+            "size": "regular",
+            "value": "(function (v) { return (v === null || v === undefined || v === \"\") ? \"—\" : (Number(v)).toFixed(1); })(#[\"EV_Gateway\"][\"shadow\"][\"temp_ambient_c\"])",
+            "sparkline": false,
+            "animate": false,
+            "units": "°C",
+            "id": "w015"
+          },
+          "id": "w015"
+        },
+        {
+          "type": "text_widget",
+          "settings": {
+            "title": "Humidity",
+            "size": "regular",
+            "value": "(function (v) { return (v === null || v === undefined || v === \"\") ? \"—\" : (Number(v)).toFixed(1); })(#[\"EV_Gateway\"][\"shadow\"][\"humidity_pct\"])",
+            "sparkline": false,
+            "animate": false,
+            "units": "%",
+            "id": "w016"
+          },
+          "id": "w016"
+        },
+        {
+          "type": "Chart",
+          "settings": {
+            "title": "Ambient (last 1 h)",
+            "datasource": "#[\"EV_Gateway\"][\"feed\"]",
+            "filter": "temp_ambient_c,humidity_pct",
+            "query_range": "1h",
+            "stricttimerange": false,
+            "mode": "autoslide",
+            "type": "line",
+            "xaxis": "",
+            "yaxis": "°C | %",
+            "yzero": false,
+            "marker": false,
+            "colors": "",
+            "totalyaxis": 2,
+            "height_block": 3,
+            "id": "w017"
+          },
+          "id": "w017"
+        }
+      ],
+      "row": {
+        "1": 6,
+        "2": 6,
+        "3": 6,
+        "4": 4,
+        "5": 4,
+        "6": 3,
+        "7": 3,
+        "8": 3,
+        "9": 3,
+        "10": 2,
+        "11": 2,
+        "12": 2,
+        "13": 2,
+        "14": 2,
+        "15": 2,
+        "16": 2
+      },
+      "col": {
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "6": 3,
+        "7": 3,
+        "8": 1,
+        "9": 1,
+        "10": 9,
+        "11": 9,
+        "12": 9,
+        "13": 9,
+        "14": 9,
+        "15": 9,
+        "16": 9
+      }
+    },
+    {
+      "title": "7. Diagnostics",
       "width": 1,
       "col_width": 16,
       "widgets": [
@@ -445,9 +550,9 @@
           "settings": {
             "html": "<!-- NETPIE HTML widget: sensor health / validity table (Diagnostics panel, Height Blocks: 4).\n     The validity object shape is a DRAFT (dashboard/field-mapping.md section 7). -->\n<!-- Text colour is set explicitly: NETPIE's theme would otherwise draw it white on the white pane. -->\n<table id=\"sh-table\" style=\"width:100%;border-collapse:collapse;font:14px/1.4 Inter,system-ui,sans-serif;color:#1B1F24\"></table>\n<script>\n(function () {\n  var STALE_MS = 5000; // keep equal to the banner's value\n  function raw(v) { v = String(v); return (v === \"\" || v === \"null\" || v === \"undefined\") ? null : v; }\n  var nodeAge = raw(\"${#[\"EV_Gateway\"][\"shadow\"][\"node_age_ms\"]}\");\n  var rows = [\n    [\"Node link (ESP-NOW)\", raw(\"${#[\"EV_Gateway\"][\"shadow\"][\"validity\"][\"node_link\"]}\"),\n      nodeAge === null ? \"no data\" : (Number(nodeAge) / 1000).toFixed(1) + \" s old\"],\n    [\"Battery temp (DS18B20)\", raw(\"${#[\"EV_Gateway\"][\"shadow\"][\"validity\"][\"temp_bat\"]}\"), \"\"],\n    [\"Gas (MQ-135, raw)\", raw(\"${#[\"EV_Gateway\"][\"shadow\"][\"validity\"][\"gas\"]}\"), \"\"],\n    [\"Flame (KY-026)\", raw(\"${#[\"EV_Gateway\"][\"shadow\"][\"validity\"][\"flame\"]}\"), \"\"],\n    [\"Ambient (DHT11)\", raw(\"${#[\"EV_Gateway\"][\"shadow\"][\"validity\"][\"ambient\"]}\"), \"\"],\n    [\"Current (ACS712)\", raw(\"${#[\"EV_Gateway\"][\"shadow\"][\"validity\"][\"current\"]}\"), \"\"]\n  ];\n  var html = \"\";\n  for (var i = 0; i < rows.length; i++) {\n    var ok = rows[i][1], label, colour;\n    if (ok === \"true\")       { label = \"OK\";      colour = \"#2E7D32\"; }\n    else if (ok === \"false\") { label = \"FAULT\";   colour = \"#C62828\"; }\n    else                     { label = \"unknown\"; colour = \"#616161\"; }\n    html += \"<tr style='border-bottom:1px solid #ddd'>\" +\n      \"<td style='padding:4px 6px;color:#1B1F24'>\" + rows[i][0] + \"</td>\" +\n      \"<td style='padding:4px 6px;color:\" + colour + \";font-weight:600'>\" + label + \"</td>\" +\n      \"<td style='padding:4px 6px;color:#555'>\" + rows[i][2] + \"</td></tr>\";\n  }\n  document.getElementById(\"sh-table\").innerHTML = html;\n})();\n</script>\n",
             "height": 4,
-            "id": "w015"
+            "id": "w018"
           },
-          "id": "w015"
+          "id": "w018"
         },
         {
           "type": "text_widget",
@@ -458,9 +563,9 @@
             "sparkline": false,
             "animate": false,
             "units": "s",
-            "id": "w016"
+            "id": "w019"
           },
-          "id": "w016"
+          "id": "w019"
         },
         {
           "type": "text_widget",
@@ -471,9 +576,9 @@
             "sparkline": false,
             "animate": false,
             "units": "",
-            "id": "w017"
+            "id": "w020"
           },
-          "id": "w017"
+          "id": "w020"
         },
         {
           "type": "text_widget",
@@ -484,9 +589,9 @@
             "sparkline": false,
             "animate": false,
             "units": "",
-            "id": "w018"
+            "id": "w021"
           },
-          "id": "w018"
+          "id": "w021"
         },
         {
           "type": "text_widget",
@@ -497,9 +602,9 @@
             "sparkline": false,
             "animate": false,
             "units": "s",
-            "id": "w019"
+            "id": "w022"
           },
-          "id": "w019"
+          "id": "w022"
         },
         {
           "type": "text_widget",
@@ -510,9 +615,9 @@
             "sparkline": false,
             "animate": false,
             "units": "",
-            "id": "w020"
+            "id": "w023"
           },
-          "id": "w020"
+          "id": "w023"
         },
         {
           "type": "Chart",
@@ -531,21 +636,21 @@
             "colors": "",
             "totalyaxis": 1,
             "height_block": 3,
-            "id": "w021"
+            "id": "w024"
           },
-          "id": "w021"
+          "id": "w024"
         }
       ],
       "row": {
-        "1": 6,
-        "2": 6,
-        "3": 6,
-        "4": 4,
-        "5": 4,
+        "1": 7,
+        "2": 7,
+        "3": 7,
+        "4": 5,
+        "5": 5,
         "6": 4,
         "7": 4,
-        "8": 3,
-        "9": 3,
+        "8": 4,
+        "9": 4,
         "10": 3,
         "11": 3,
         "12": 3,

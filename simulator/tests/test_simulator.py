@@ -23,6 +23,9 @@ CONTRACT_FIELDS = {
     "flame_detected", "temp_ambient_c", "humidity_pct", "current_a", "temp_rate_c_per_s",
     "state", "power_cut", "button_event", "validity",
 }
+# Optional Gateway fields from the on-device TinyML model (docs/data-contract.md).
+# The simulator and samples do not produce them; the dashboard may display them.
+OPTIONAL_FIELDS = {"ai_risk_score", "ai_hazard"}
 
 
 def run(name, **kw):
@@ -190,7 +193,8 @@ class TestSamplesAndEnvelope(unittest.TestCase):
         used |= {f for p in layout["panes"] for w in p["widgets"] if w["type"] == "Chart"
                  for f in w["settings"]["filter"].split(",")}
         self.assertTrue(used)
-        self.assertLessEqual(used, CONTRACT_FIELDS)
+        self.assertLessEqual(used, CONTRACT_FIELDS | OPTIONAL_FIELDS)
+        self.assertLessEqual(OPTIONAL_FIELDS, used)  # the AI pane shows both fields
         # NETPIE evaluates the reference syntax even inside HTML comments
         for p in layout["panes"]:
             for w in p["widgets"]:

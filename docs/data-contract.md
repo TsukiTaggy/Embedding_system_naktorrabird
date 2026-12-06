@@ -34,6 +34,8 @@ The Sensor Node and Gateway should share a versioned ESP-NOW message format. The
 | `power_cut` | boolean | Gateway-reported cut-off state |
 | `button_event` | string or null | KY-004 event, using agreed values such as `STOP` or `RESET` |
 | `validity` | object | Sensor and message validity/error information |
+| `ai_risk_score` | number (optional) | On-device TinyML thermal-runaway risk, 0.000–1.000. Sent by the Gateway firmware; the simulator does not produce it yet |
+| `ai_hazard` | boolean (optional) | TinyML decision: `true` when `ai_risk_score` ≥ 0.75, which triggers the automatic power cut |
 
 ## Contract rules to settle
 
