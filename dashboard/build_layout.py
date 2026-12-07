@@ -121,6 +121,21 @@ def place(panes):
     return panes
 
 
+# AI values are "no data" when the field is missing OR the Node link is down
+# (validity.node_link === false): the firmware then sends 0 / false, not null.
+# validity is passed whole (not ["node_link"]) so a missing validity object cannot throw.
+_AI_ARGS = f'({shadow("ai_risk_score")}, {shadow("validity")}, {shadow("ai_hazard")})'
+_AI_LINK = 'var link = (val && typeof val === "object") ? val.node_link : undefined; '
+_AI_NODATA = '(link === false || v === null || v === undefined || v === "")'
+AI_GAUGE_VALUE = (f'(function (v, val) {{ {_AI_LINK}return {_AI_NODATA} ? NaN : Number(v) * 100; }})'
+                  f'{_AI_ARGS}')
+AI_RAW_TEXT = (f'(function (v, val) {{ {_AI_LINK}return {_AI_NODATA} ? "—" : Number(v).toFixed(3); }})'
+               f'{_AI_ARGS}')
+AI_OFF_TEXT = (f'(function (v, val, hz) {{ {_AI_LINK}return link === false ? "NO AI DATA (Node offline)" : '
+               f'hz === false ? "NORMAL (SAFE)" : "NO AI DATA"; }}){_AI_ARGS}')
+AI_OFF_COLOR = (f'(function (v, val, hz) {{ {_AI_LINK}return (link !== false && hz === false) ? "#2E7D32" : "#9E9E9E"; }})'
+                f'{_AI_ARGS}')
+
 PANES = place([
     pane("1. System status", FULL, [
         html("state_banner.html", 3),
@@ -129,16 +144,17 @@ PANES = place([
     # ai_hazard becomes true (auto power cut) at ai_risk_score >= 0.75.
     pane("2. AI (On-Device TinyML)", HALF, [
         gauge("AI Thermal Runaway Risk", "ai_risk_score", "%", 0, 100, decimals=1,
-              value=f'Number({shadow("ai_risk_score")}) * 100',
+              value=AI_GAUGE_VALUE,
               # The gauge uses the FIRST band whose inclusive range holds the value, so
               # list red first: 75 -> red, 50 -> orange, below 50 -> green, no gaps.
               bands=[(75, 100, "#C62828"), (50, 75, "#F57C00"), (0, 50, "#2E7D32")]),
+        # HAZARD is always shown when the Gateway says so. A "safe" reading is only
+        # trusted while the Node link is up: with the Node offline the firmware
+        # sends ai_hazard=false and ai_risk_score=0, which is "no data", not "safe".
         indicator("AI decision", f'{shadow("ai_hazard")} === true', "#C62828", "#2E7D32",
                   "HAZARD DETECTED", "NORMAL (SAFE)",
-                  # A missing ai_hazard must not look "safe": show it grey instead.
-                  off_text_expr=f'(function (v) {{ return v === false ? "NORMAL (SAFE)" : "NO AI DATA"; }})({shadow("ai_hazard")})',
-                  off_color_expr=f'(function (v) {{ return v === false ? "#2E7D32" : "#9E9E9E"; }})({shadow("ai_hazard")})'),
-        text("AI risk score (raw, 0–1)", fmt("ai_risk_score", 3)),
+                  off_text_expr=AI_OFF_TEXT, off_color_expr=AI_OFF_COLOR),
+        text("AI risk score (raw, 0–1)", AI_RAW_TEXT),
     ]),
     pane("3. Battery", HALF, [
         text("Battery surface temp (DS18B20)", fmt("temp_bat_c", 1), "°C", size="big"),

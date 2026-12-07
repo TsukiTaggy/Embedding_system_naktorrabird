@@ -202,6 +202,20 @@ class TestSamplesAndEnvelope(unittest.TestCase):
                     for comment in re.findall(r"<!--.*?-->", w["settings"]["html"], flags=re.S):
                         self.assertNotIn("${", comment)
 
+    def test_banner_knows_firmware_and_simulator_states(self):
+        banner = (REPO / "dashboard" / "widgets" / "state_banner.html").read_text(encoding="utf-8")
+        for state in ("NORMAL", "WARNING", "HAZARD", "SENSOR_ERROR", "CUTOFF", "DEGRADED"):
+            self.assertRegex(banner, rf"\b{state}:\s*\[", state)
+
+    def test_ai_widgets_treat_node_offline_as_no_data(self):
+        layout = json.loads((REPO / "dashboard" / "netpie_dashboard_layout.json").read_text(encoding="utf-8"))
+        ai = next(p for p in layout["panes"] if p["title"].startswith("2. AI"))
+        gauge, ind, raw = ai["widgets"]
+        for expr in (gauge["settings"]["value"], ind["settings"]["off_text"],
+                     ind["settings"]["var_offcolor"], raw["settings"]["value"]):
+            self.assertIn('["validity"]', expr)
+            self.assertIn("node_link", expr)
+
     def test_env_file_parser(self):
         values = load_env_file(SIM / ".env.example")
         self.assertEqual(set(values), {"NETPIE_CLIENT_ID", "NETPIE_TOKEN", "NETPIE_SECRET"})
