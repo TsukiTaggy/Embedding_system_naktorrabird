@@ -120,7 +120,7 @@ Apply these rules in this priority order:
 | 4. Fire / gas | Indicator `flame_detected` (blinking) · Text `gas_raw` · Chart `gas_raw` (last 10 min) |
 | 5. Charging | Text `current_a` (Big) · Gauge `current_a` · Chart `current_a` (last 10 min) |
 | 6. Ambient | Text `temp_ambient_c` · Text `humidity_pct` · Chart both (last 1 h) |
-| 7. Diagnostics | HTML validity table · Text `node_age_ms`, `node_sequence`, `button_event`, `timestamp_ms`, `schema_version` · Step chart `power_cut` + `flame_detected` |
+| 7. Diagnostics | HTML validity table (when the Node link is down: Node link row red `LOST`, the Node sensor rows amber `STALE` instead of `FAULT`, because the Gateway then marks them invalid even though no sensor failed) · Text `node_age_ms`, `node_sequence`, `button_event`, `timestamp_ms`, `schema_version` · Step chart `power_cut` + `flame_detected` |
 
 ### State colours
 
