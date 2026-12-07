@@ -207,6 +207,12 @@ class TestSamplesAndEnvelope(unittest.TestCase):
         for state in ("NORMAL", "WARNING", "HAZARD", "SENSOR_ERROR", "CUTOFF", "DEGRADED"):
             self.assertRegex(banner, rf"\b{state}:\s*\[", state)
 
+    def test_health_table_marks_node_rows_stale_not_fault(self):
+        table = (REPO / "dashboard" / "widgets" / "sensor_health.html").read_text(encoding="utf-8")
+        self.assertIn('["validity"]["node_link"]', table)
+        self.assertIn('"STALE"', table)
+        self.assertIn('"LOST"', table)
+
     def test_ai_widgets_treat_node_offline_as_no_data(self):
         layout = json.loads((REPO / "dashboard" / "netpie_dashboard_layout.json").read_text(encoding="utf-8"))
         ai = next(p for p in layout["panes"] if p["title"].startswith("2. AI"))
