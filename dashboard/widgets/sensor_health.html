@@ -1,0 +1,39 @@
+<!-- NETPIE HTML widget: sensor health / validity table (Diagnostics panel, Height Blocks: 4).
+     The validity object shape is a DRAFT (dashboard/field-mapping.md section 7). -->
+<!-- Text colour is set explicitly: NETPIE's theme would otherwise draw it white on the white pane. -->
+<!-- When the Node link is down the Gateway also marks every Node sensor invalid. Those rows then
+     show STALE (amber), not FAULT: the data is too old, the sensor is not known to be broken. -->
+<table id="sh-table" style="width:100%;border-collapse:collapse;font:14px/1.4 Inter,system-ui,sans-serif;color:#1B1F24"></table>
+<script>
+(function () {
+  var STALE_MS = 5000; // keep equal to the banner's value
+  function raw(v) { v = String(v); return (v === "" || v === "null" || v === "undefined") ? null : v; }
+  var nodeAge = raw("${#["EV_Gateway"]["shadow"]["node_age_ms"]}");
+  var link = raw("${#["EV_Gateway"]["shadow"]["validity"]["node_link"]}");
+  var nodeDown = link === "false" || (nodeAge !== null && Number(nodeAge) > STALE_MS);
+  // [label, validity flag, note, comes from the Sensor Node]
+  var rows = [
+    ["Node link (ESP-NOW)", link,
+      nodeAge === null ? "no data" : (Number(nodeAge) / 1000).toFixed(1) + " s old", false],
+    ["Battery temp (DS18B20)", raw("${#["EV_Gateway"]["shadow"]["validity"]["temp_bat"]}"), "", true],
+    ["Gas (MQ-135, raw)", raw("${#["EV_Gateway"]["shadow"]["validity"]["gas"]}"), "", true],
+    ["Flame (KY-026)", raw("${#["EV_Gateway"]["shadow"]["validity"]["flame"]}"), "", true],
+    ["Ambient (DHT11)", raw("${#["EV_Gateway"]["shadow"]["validity"]["ambient"]}"), "", false],
+    ["Current (ACS712)", raw("${#["EV_Gateway"]["shadow"]["validity"]["current"]}"), "", false]
+  ];
+  var html = "";
+  for (var i = 0; i < rows.length; i++) {
+    var ok = rows[i][1], note = rows[i][2], label, colour;
+    if (rows[i][3] && nodeDown) { label = "STALE";   colour = "#B26A00"; note = "no fresh Node data"; }
+    else if (i === 0 && nodeDown) { label = "LOST";  colour = "#C62828"; }
+    else if (ok === "true")     { label = "OK";      colour = "#2E7D32"; }
+    else if (ok === "false")    { label = "FAULT";   colour = "#C62828"; }
+    else                        { label = "unknown"; colour = "#616161"; }
+    html += "<tr style='border-bottom:1px solid #ddd'>" +
+      "<td style='padding:4px 6px;color:#1B1F24'>" + rows[i][0] + "</td>" +
+      "<td style='padding:4px 6px;color:" + colour + ";font-weight:600'>" + label + "</td>" +
+      "<td style='padding:4px 6px;color:#555'>" + note + "</td></tr>";
+  }
+  document.getElementById("sh-table").innerHTML = html;
+})();
+</script>
