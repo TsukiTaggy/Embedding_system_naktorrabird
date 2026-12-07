@@ -64,6 +64,7 @@ unsigned long aiInferTimeUs = 0;
 
 // สถานะระบบและการตัดไฟ
 bool powerCut          = false;
+bool hazardActive      = false; // safetyTask เขียนทุกรอบ, mqttCallback ใช้กันการ RESET ระยะไกลขณะยังอันตราย
 bool pendingWebhook    = false;
 bool pendingIsCutoff   = false;
 String pendingReason   = "";
@@ -153,7 +154,8 @@ void setPowerCutState(bool cut, const String &reason) {
 // ================= รับข้อมูล ESP-NOW จาก Node =================
 void OnDataRecv(const uint8_t *mac, const uint8_t *incomingData, int len) {
   if (len == sizeof(struct_message)) {
-    if (xSemaphoreTake(stateMutex, portMAX_DELAY)) {
+    // callback นี้รันใน Wi-Fi task ห้ามรอ mutex นาน: ถ้าไม่ได้ใน 10 ms ทิ้งแพ็กเก็ตนี้ (Node ส่งใหม่ทุกรอบอยู่แล้ว)
+    if (xSemaphoreTake(stateMutex, pdMS_TO_TICKS(10))) {
       struct_message incoming;
       memcpy(&incoming, incomingData, sizeof(incoming));
 
@@ -378,7 +380,11 @@ void mqttCallback(char *topic, byte *payload, unsigned int length) {
     if ((msg.indexOf("CUTOFF") >= 0 || msg.indexOf("STOP") >= 0) && !powerCut) {
       setPowerCutState(true, "สั่งตัดไฟผ่านระบบควบคุมระยะไกล (NETPIE)");
     } else if ((msg.indexOf("RESET") >= 0 || msg.indexOf("NORMAL") >= 0) && powerCut) {
-      setPowerCutState(false, "สั่งปลดล็อกคืนค่าจ่ายไฟระยะไกล (NETPIE)");
+      if (!hazardActive) {
+        setPowerCutState(false, "สั่งปลดล็อกคืนค่าจ่ายไฟระยะไกล (NETPIE)");
+      } else {
+        Serial.println("[MQTT] Remote reset blocked: AI/Sensor hazard still active!");
+      }
     }
     xSemaphoreGive(stateMutex);
   }
@@ -408,6 +414,11 @@ void safetyTask(void *pvParameters) {
     }
 
     bool btnNow = digitalRead(RESET_BTN_PIN);
+    bool btnPressed = false;
+    if (prevBtnState == HIGH && btnNow == LOW) {
+      vTaskDelay(pdMS_TO_TICKS(40)); // debounce นอก mutex เพื่อไม่บล็อก ESP-NOW/AI task
+      btnPressed = (digitalRead(RESET_BTN_PIN) == LOW);
+    }
 
     if (xSemaphoreTake(stateMutex, portMAX_DELAY)) {
       bool nodeOnline  = hasReceivedNode && ((millis() - lastNodeRecvMs) <= STALE_LIMIT_MS);
@@ -416,6 +427,7 @@ void safetyTask(void *pvParameters) {
       bool gasDanger   = nodeOnline && latestNodeData.gas_valid && (latestNodeData.gas_raw >= GAS_THRESHOLD);
       bool aiDanger    = nodeOnline && aiHazardDetected;
       bool dangerNow   = aiDanger || tempDanger || flameDanger || gasDanger;
+      hazardActive     = dangerNow;
 
       // ตัดไฟอัตโนมัติแบบ Closed-loop เมื่อ AI ตรวจพบความเสี่ยง หรือเกิดเหตุวิกฤต
       if (dangerNow && !powerCut) {
@@ -434,20 +446,17 @@ void safetyTask(void *pvParameters) {
       }
 
       // ตรวจจับการกดปุ่ม KY-004
-      if (prevBtnState == HIGH && btnNow == LOW) {
-        delay(40);
-        if (digitalRead(RESET_BTN_PIN) == LOW) {
-          if (!powerCut) {
-            lastButtonEvent = "STOP";
-            setPowerCutState(true, "กดปุ่มตัดไฟฉุกเฉินด้วยมือ (Manual Stop)");
-            Serial.println(">>> [BUTTON] MANUAL STOP -> SERVO 90 DEG <<<");
-          } else if (!dangerNow) {
-            lastButtonEvent = "RESET";
-            setPowerCutState(false, "กดปุ่มปลดล็อกคืนค่าจ่ายไฟ (Manual Reset)");
-            Serial.println(">>> [BUTTON] MANUAL RESET -> SERVO 0 DEG <<<");
-          } else {
-            Serial.println("[BUTTON] Reset blocked: AI/Sensor hazard still active!");
-          }
+      if (btnPressed) {
+        if (!powerCut) {
+          lastButtonEvent = "STOP";
+          setPowerCutState(true, "กดปุ่มตัดไฟฉุกเฉินด้วยมือ (Manual Stop)");
+          Serial.println(">>> [BUTTON] MANUAL STOP -> SERVO 90 DEG <<<");
+        } else if (!dangerNow) {
+          lastButtonEvent = "RESET";
+          setPowerCutState(false, "กดปุ่มปลดล็อกคืนค่าจ่ายไฟ (Manual Reset)");
+          Serial.println(">>> [BUTTON] MANUAL RESET -> SERVO 0 DEG <<<");
+        } else {
+          Serial.println("[BUTTON] Reset blocked: AI/Sensor hazard still active!");
         }
       }
       xSemaphoreGive(stateMutex);
