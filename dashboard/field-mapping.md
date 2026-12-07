@@ -82,7 +82,7 @@ Create one Datatag per numeric field under **Device → Feed → + Add datatag**
 | `timestamp_ms` | Gateway | Banner chip + Text (diagnostics) | Gateway uptime | n/a | Banner shows `Xm Ys`; not wall-clock time |
 | `schema_version` | Gateway | Text (diagnostics) | Contract version | n/a | Must match the version this mapping was written for (1) |
 | `ai_risk_score` | Gateway (TinyML, optional) | Gauge (×100, %) + Text (raw 0–1) | AI Thermal Runaway Risk | 0–100 % | Bands red 75–100, orange 50–<75, green <50 (listed red first: the gauge uses the first matching band); the red edge is the firmware's cut threshold (0.75) |
-| `ai_hazard` | Gateway (TinyML, optional) | Indicator Light | AI decision | true / false | `true` red `HAZARD DETECTED`; `false` green `NORMAL (SAFE)`; missing grey `NO AI DATA` |
+| `ai_hazard` | Gateway (TinyML, optional) | Indicator Light | AI decision | true / false | `true` red `HAZARD DETECTED`; `false` green `NORMAL (SAFE)` only while `validity.node_link` is not `false`; Node offline grey `NO AI DATA (Node offline)`; missing grey `NO AI DATA` |
 | (device) `status` | NETPIE | Banner (title + chip) | Gateway online | 1 / 0 | Source of the dashboard-only `OFFLINE` display |
 
 **Gauge colour bands.** The AI risk gauge is the one exception: its bands were specified by the team and its red edge matches the firmware's `ai_hazard` threshold (0.75). Leave the other gauges single-coloured until the team agrees on thresholds. Coloured bands look like safety limits, and the repo does not yet have any validated limits. When thresholds are agreed, take the band edges from the same place the firmware reads them, not from this file.
@@ -115,7 +115,7 @@ Apply these rules in this priority order:
 | Panel | Widgets |
 | --- | --- |
 | 1. System status (full width) | HTML state banner only; its chips show Gateway online, charging power, Node data age and uptime (matches the mockup) |
-| 2. AI (On-Device TinyML) | Gauge `ai_risk_score` × 100 (%) with 3 colour bands · Indicator `ai_hazard` · Text raw `ai_risk_score` (shows `—` when missing, since a gauge cannot) |
+| 2. AI (On-Device TinyML) | Gauge `ai_risk_score` × 100 (%) with 3 colour bands · Indicator `ai_hazard` · Text raw `ai_risk_score` (shows `—` when missing, since a gauge cannot). All three treat `validity.node_link == false` as no data: the firmware then sends `ai_risk_score = 0` and `ai_hazard = false`, which must not read as safe |
 | 3. Battery | Text `temp_bat_c` (Big) · Gauge `temp_bat_c` · Text `temp_rate_c_per_s` · Chart `temp_bat_c` + `temp_rate_c_per_s` (2 Y axes, last 10 min) |
 | 4. Fire / gas | Indicator `flame_detected` (blinking) · Text `gas_raw` · Chart `gas_raw` (last 10 min) |
 | 5. Charging | Text `current_a` (Big) · Gauge `current_a` · Chart `current_a` (last 10 min) |
@@ -124,7 +124,7 @@ Apply these rules in this priority order:
 
 ### State colours
 
-The contract does not fix state names yet. The banner should support the names proposed in `software_checklist.md` and show anything else as "unknown":
+The contract does not fix state names yet. The banner supports the names proposed in `software_checklist.md` (used by the simulator) **and** the names the Gateway firmware sends today (`NORMAL`, `CUTOFF`, `DEGRADED` in `firmware_gateway/src/main.cpp`), and shows anything else as "unknown". Once the team picks one set, drop the other:
 
 | State | Colour | Banner text |
 | --- | --- | --- |
@@ -133,6 +133,8 @@ The contract does not fix state names yet. The banner should support the names p
 | `WARNING` | Amber `#F9A825` | Warning: check the battery |
 | `HAZARD` | Red `#C62828` | HAZARD: charging power cut |
 | `SENSOR_ERROR` | Purple `#6A1B9A` | Sensor error |
+| `CUTOFF` (firmware) | Red `#B3261E` | CUTOFF: charging power cut (or "power cut NOT confirmed" if `power_cut` is not `true`) |
+| `DEGRADED` (firmware) | Purple `#6A1B9A` | Degraded: Sensor Node not reporting |
 | `OFFLINE` | Grey `#616161` | Gateway offline (dashboard-derived) |
 | anything else | Grey `#616161` | Unknown state: `<value>` |
 

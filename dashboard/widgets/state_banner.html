@@ -30,7 +30,10 @@
     NORMAL:       ["#1E7B34", "#FFFFFF", "Normal"],
     WARNING:      ["#F2B01E", "#1B1F24", "Warning: check the battery"],
     HAZARD:       ["#B3261E", "#FFFFFF", powerCut ? "HAZARD: charging power cut" : "HAZARD: power cut NOT confirmed"],
-    SENSOR_ERROR: ["#6A1B9A", "#FFFFFF", "Sensor error"]
+    SENSOR_ERROR: ["#6A1B9A", "#FFFFFF", "Sensor error"],
+    // Names the Gateway firmware sends today (firmware_gateway/src/main.cpp)
+    CUTOFF:       ["#B3261E", "#FFFFFF", powerCut ? "CUTOFF: charging power cut" : "CUTOFF: power cut NOT confirmed"],
+    DEGRADED:     ["#6A1B9A", "#FFFFFF", "Degraded: Sensor Node not reporting"]
   };
   var s = STATES[state] || ["#4F565E", "#FFFFFF", state === null ? "No data yet" : "Unknown state: " + state];
   var bg = s[0], fg = s[1], title = s[2];
